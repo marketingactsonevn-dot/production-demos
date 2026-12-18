@@ -77,7 +77,7 @@ function say(s){toast.innerText=s;toast.classList.add("show");clearTimeout(clear
 document.querySelector('#reset').onclick=()=>location.reload();
 app.onclick=e=>{let b=e.target.closest('[data-op]');if(!b)return;act(...b.dataset.op.split(" "))};
 const channels=[['hince','TikTok',[4,5,7]],['hince','Shopee',[7,4,5]],['BBIA','Shopee',[2,3,1]],['BBIA','TikTok',[0,6,1]]];
-let desk=false,host=false,cur=0,preview=2,pgm=[0,1,2,0],scenes=['Toàn','Trung','Cận'];
+let desk=false,host=false,cur=0,preview=2,pgm=[0,0,2,0],scenes=['Toàn','Trung','Cận'];
 function draw(){
  let c=channels[cur],v=pgm[cur];
  app.innerHTML=`<div class="section"><div><small>TẬP THỬ &nbsp; / &nbsp; 04 PHÒNG</small><h1>${desk?'Điều khiển · Studio '+(cur+1):'Giám sát đa phòng'}</h1></div>
