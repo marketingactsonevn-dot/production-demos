@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Presentation</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:#f6f6f6}body{display:grid;place-items:center}
+main{width:min(440px,86vw)}p,button{font:500 14px/1.5 system-ui,sans-serif}
+b{color:#68cbff;font:600 18px ui-monospace,monospace}p{color:#d6d7d9;margin:18px 0}
+progress{border:0;height:3px;display:block;width:100%;background:#232629;accent-color:#68cbff}progress::-webkit-progress-bar{background:#232629}progress::-webkit-progress-value{background:#68cbff}
+[hidden]{display:none!important}
+button{background:#68cbff;color:#0d1214;border-radius:4px;border:0;padding:6px 16px;cursor:pointer}
+</style>
+</head>
+<body>
+<main role="status" aria-live="polite"><b>&gt;_</b><p id="msg">Opening presentation…</p><progress id="loading"></progress><button hidden id="again">Try again</button><noscript>Please enable JavaScript to open this presentation.</noscript></main>
+<script>
+(async()=>{
+ 'use strict';
+ const message=document.querySelector('#msg'),meter=document.querySelector('#loading'),retry=document.querySelector('#again');
+ const key=location.hash.match(/^#([a-zA-Z0-9_-]{43})(?:\/[0-9]{1,2})?$/)?.[1];
+ const failed=(text,tryAgain)=>{meter.hidden=true;message.textContent=text;if(tryAgain){retry.hidden=false;retry.onclick=()=>location.reload()}};
+ if(!key){failed('Please open the full presentation link, including the part after #.');return}
+ if(!window.crypto?.subtle||!window.DecompressionStream){failed('Please use a current version of Chrome, Safari or Edge.');return}
+ const decode=value=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='),ch=>ch.charCodeAt(0));
+ try{
+  const enc=new TextEncoder(),secret=await crypto.subtle.importKey('raw',decode(key),'AES-GCM',false,['decrypt']);
+  const get=async id=>{
+   const name='2e4d74e4c1-'+id+'.bin';
+   const url=new URL(name,location.href);
+   const load=async()=>{
+    const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!r.ok)throw Error('Fetch failed');
+    const file=new Uint8Array(await r.arrayBuffer()),data=await crypto.subtle.decrypt({name:'AES-GCM',iv:file.subarray(0,12),additionalData:enc.encode(name)},secret,file.subarray(12));
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+   };
+   try{return await load()}catch(e){if(e.name==='OperationError')throw e;return load()}
+  };
+  const spec=JSON.parse(await get('00'));
+  const parts=new Map();
+  const load=id=>{
+   if(!parts.has(id)){
+    const pending=get(id).then(raw=>JSON.parse(raw)).catch(e=>{parts.delete(id);throw e});
+    parts.set(id,pending)
+   }
+   return parts.get(id)
+  };
+  const embed=async()=>{
+   const blocks=await Promise.all(spec.packs.map(id=>load(id)));
+   const values=Object.assign({},...blocks);
+   return spec.template.replace(/@@asset-([A-Za-z0-9-]+)@@/g,(_,k)=>values[k]);
+  };
+  const page=spec.template.replace(/src="@@asset-(pic[0-9]+)@@"/g,(_,k)=>'data-media="'+k+'"')
+     .replace(/@@asset-[a-z0-9-]+@@/g,'');
+  window.deckAssets={load,embed,pictures:spec.pictures,apps:spec.apps};
+  document.open();document.write(page);document.close();
+ }catch(e){
+  failed(e.name==='OperationError'?'The presentation link is incomplete or incorrect. Please use the full link.':'The presentation could not load. Please check your connection and try again.',true)
+ }
+})();
+</script></body></html>
+
